@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cold Email Builder</title>
+<style>
+  :root { --bg:#fffaf3; --ink:#26221d; --mute:#857a6d; --line:#eadfce; --a:#b4541a; --ok:#2f855a; --warn:#c05621; --bad:#c53030; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1180px; margin:auto; padding:34px 20px; }
+  h1 { margin:0; font-size:2rem; } .mute { color:var(--mute); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:20px; }
+  @media (max-width:900px) { .grid { grid-template-columns:1fr; } }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; }
+  label { display:block; font-size:.8rem; font-weight:600; margin:10px 0 4px; color:var(--mute); }
+  input, select, textarea { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:.92rem; }
+  textarea { min-height:70px; resize:vertical; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .mail { white-space:pre-wrap; line-height:1.55; font-size:.95rem; border:1px solid var(--line); border-radius:10px; padding:16px; background:#fffdf9; }
+  .subj { font-weight:700; margin-bottom:10px; }
+  .checks li { margin:6px 0; font-size:.88rem; list-style:none; }
+  .checks { padding:0; }
+  .ok::before { content:"✔ "; color:var(--ok); } .warn::before { content:"● "; color:var(--warn); } .bad::before { content:"✖ "; color:var(--bad); }
+  .score { font-size:2.2rem; font-weight:800; color:var(--a); }
+  button { padding:9px 14px; border:0; border-radius:8px; background:var(--a); color:#fff; cursor:pointer; margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Cold Email Builder</h1>
+  <div class="mute">Fill in the prospect and your offer. It writes a short, personalised first email and checks it against cold-email best practice.</div>
+  <div class="grid">
+    <div class="card">
+      <div class="two">
+        <div><label>Prospect first name</label><input id="first" value="Sarah"></div>
+        <div><label>Company</label><input id="company" value="Northwind Snacks"></div>
+      </div>
+      <div class="two">
+        <div><label>Their role</label><input id="role" value="Head of Purchasing"></div>
+        <div><label>Framework</label><select id="fw">
+          <option value="pas">Problem – Agitate – Solve</option>
+          <option value="aida">AIDA</option>
+          <option value="trigger">Trigger event</option>
+        </select></div>
+      </div>
+      <label>Reason you're reaching out (a fact about them)</label>
+      <input id="trigger" value="you just launched a new granola line in 3 flavours">
+      <label>The problem you solve</label>
+      <input id="pain" value="short-run packaging usually means high minimums and long lead times">
+      <label>Your offer / result</label>
+      <input id="offer" value="printed stand-up pouches from 5,000 pcs, delivered in about 3 weeks">
+      <label>Proof (customer result, number)</label>
+      <input id="proof" value="a snack brand cut their packaging lead time by 40%">
+      <label>Call to action</label>
+      <select id="cta">
+        <option>Worth a 15-minute call next week?</option>
+        <option>Shall I send a few samples?</option>
+        <option>Is this on your radar for Q1?</option>
+        <option>Who would be the right person to talk to about this?</option>
+      </select>
+      <div class="two"><div><label>Your name</label><input id="me" value="Alex"></div><div><label>Your company</label><input id="mine" value="Your Company"></div></div>
+    </div>
+    <div class="card">
+      <div class="mail"><div class="subj" id="subj"></div><div id="body"></div></div>
+      <button id="copy">Copy email</button>
+      <h3 style="margin:22px 0 4px">Quality check <span class="score" id="score"></span></h3>
+      <ul class="checks" id="checks"></ul>
+    </div>
+  </div>
+</div>
+<script>
+const v = id => document.getElementById(id).value.trim();
+const SPAM = ["free", "guarantee", "act now", "limited time", "100%", "risk-free", "urgent", "!!!", "click here", "buy now", "winner", "cash"];
+function build() {
+  const f = v('first') || "there", c = v('company'), t = v('trigger'), p = v('pain'), o = v('offer'), pr = v('proof'), cta = v('cta');
+  const fw = v('fw'); let subj, body;
+  if (fw === "pas") {
+    subj = `${c} packaging question`;
+    body = `Hi ${f},\n\nSaw that ${t}. When teams grow a range like that, ${p}.\n\nThat ties up cash and slows launches. We help with ${o}. Recently ${pr}.\n\n${cta}`;
+  } else if (fw === "aida") {
+    subj = `Idea for ${c}`;
+    body = `Hi ${f},\n\nCongrats, ${t}.\n\nMost ${v('role') || "buyers"} I speak with say ${p}. We offer ${o}, and ${pr}.\n\nIf that would help your next launch: ${cta}`;
+  } else {
+    subj = `Re: ${t.split(" ").slice(0, 5).join(" ")}`;
+    body = `Hi ${f},\n\nNoticed ${t}, nice work.\n\nQuick thought: ${o}. One reason it matters: ${p}. For context, ${pr}.\n\n${cta}`;
+  }
+  body += `\n\nBest,\n${v('me')}\n${v('mine')}`;
+  document.getElementById('subj').textContent = "Subject: " + subj;
+  document.getElementById('body').textContent = body;
+  check(subj, body);
+}
+function check(subj, body) {
+  const words = body.split(/\s+/).filter(Boolean).length, text = (subj + " " + body).toLowerCase();
+  const spam = SPAM.filter(w => text.includes(w));
+  const you = (body.match(/\byou(r)?\b/gi) || []).length, we = (body.match(/\b(we|our|i)\b/gi) || []).length;
+  const qs = (body.match(/\?/g) || []).length;
+  const C = [
+    [words <= 125 ? "ok" : words <= 160 ? "warn" : "bad", `Length: ${words} words (aim for under 125)`],
+    [subj.length <= 45 ? "ok" : "warn", `Subject: ${subj.length} characters (aim for under 45)`],
+    [spam.length ? "bad" : "ok", spam.length ? `Spam-trigger words: ${spam.join(", ")}` : "No spam-trigger words"],
+    [you >= we ? "ok" : "warn", `About them vs about you: "you/your" ${you} × vs "we/our/I" ${we} ×`],
+    [qs === 1 ? "ok" : "warn", `${qs} question(s); one clear ask works best`],
+    [/\d/.test(body) ? "ok" : "warn", /\d/.test(body) ? "Includes a concrete number" : "Add a concrete number or result"],
+    [v('trigger').length > 10 ? "ok" : "bad", "Personal reason to reach out"],
+  ];
+  const pts = C.reduce((s, [k]) => s + (k === "ok" ? 1 : k === "warn" ? .5 : 0), 0);
+  document.getElementById('score').textContent = Math.round(pts / C.length * 100) + "/100";
+  document.getElementById('checks').innerHTML = C.map(([k, t]) => `<li class="${k}">${t.replace(/</g, "&lt;")}</li>`).join("");
+}
+document.querySelectorAll('input,select').forEach(el => el.addEventListener('input', build));
+document.getElementById('copy').onclick = () => {
+  navigator.clipboard.writeText(document.getElementById('subj').textContent + "\n\n" + document.getElementById('body').textContent);
+  document.getElementById('copy').textContent = "Copied ✓"; setTimeout(() => document.getElementById('copy').textContent = "Copy email", 1500);
+};
+build();
+</script>
+</body>
+</html>
